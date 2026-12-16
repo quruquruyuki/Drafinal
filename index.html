@@ -1,0 +1,739 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="推敲">
+<meta name="theme-color" content="#F2EFE8">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" href="icon-180.png">
+<link rel="manifest" href="manifest.json">
+<title>推敲</title>
+<style>
+  :root {
+    --bg: #F2EFE8; --card: #FBFAF6; --ink: #1E1C19; --ink2: #3A3631; --sub: #7C766C; --faint: #ABA498;
+    --line: #E3DED3; --chip: #F6F3EC;
+    --red: #A83A2C; --red-bg: #F3DCD7; --red-hl: #E3B4AC;
+    --blue: #2D6FA6; --blue-bg: #D8E7F1; --blue-hl: #A9CBE3;
+    --gold: #9A7A1E;
+    --serif: "Hiragino Mincho ProN", "Yu Mincho", "YuMincho", "Noto Serif JP", serif;
+    --sans: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif;
+    --safe-t: env(safe-area-inset-top, 0px); --safe-b: env(safe-area-inset-bottom, 0px);
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; background: var(--bg); color: var(--ink2); touch-action: manipulation; }
+  body { font-family: var(--sans); font-size: 17px; line-height: 1.55; -webkit-font-smoothing: antialiased; }
+  button { font: inherit; color: inherit; background: none; border: none; cursor: pointer; padding: 0; }
+  input, textarea, select { font: inherit; font-size: 17px; color: inherit; }
+  .hidden { display: none !important; }
+  .wrap { max-width: 680px; margin: 0 auto; padding: calc(var(--safe-t) + 14px) 18px calc(var(--safe-b) + 24px); }
+
+  /* ログイン */
+  #login { min-height: 100dvh; display: flex; align-items: center; justify-content: center; padding: 24px; }
+  .login-box { width: 100%; max-width: 340px; }
+  .login-box h1 { font-family: var(--serif); font-size: 30px; margin: 0 0 4px; color: var(--ink); }
+  .login-box p { margin: 0 0 22px; color: var(--sub); font-size: 14px; }
+  .field { width: 100%; padding: 11px 13px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); outline: none; margin-bottom: 10px; }
+  .field:focus { border-color: #C9C1B1; }
+  textarea.field { resize: vertical; line-height: 1.6; }
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 12px 18px; border-radius: 14px; font-weight: 600; border: 1px solid var(--line); background: var(--card); }
+  .btn.dark { background: var(--ink); color: #fff; border-color: var(--ink); }
+  .btn.red { background: var(--red); color: #fff; border-color: var(--red); }
+  .btn.wide { width: 100%; }
+  .btn:disabled { opacity: .4; }
+  .err { color: var(--red); font-size: 14px; min-height: 1em; margin-top: 8px; white-space: pre-wrap; }
+
+  /* 上のバー */
+  .top { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+  .brand { font-family: var(--serif); font-size: 24px; font-weight: 700; color: var(--ink); display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .brand .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--blue); flex: none; }
+  .brand span.t { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .stat { margin-left: auto; font-size: 14px; color: var(--sub); white-space: nowrap; }
+  .stat b { color: var(--ink); font-size: 16px; }
+  .iconbtn { width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; border-radius: 12px; flex: none; }
+  .iconbtn:active { background: var(--line); }
+  .bar { height: 4px; background: var(--line); border-radius: 2px; overflow: hidden; margin-bottom: 14px; }
+  .bar i { display: block; height: 100%; background: var(--blue); width: 0; transition: width .25s; }
+
+  /* 入力画面 */
+  h2 { font-size: 15px; color: var(--sub); font-weight: 600; margin: 22px 0 8px; }
+  .seg { display: flex; background: var(--chip); border: 1px solid var(--line); border-radius: 12px; padding: 3px; gap: 3px; }
+  .seg button { flex: 1; padding: 8px 4px; border-radius: 9px; font-size: 15px; color: var(--sub); }
+  .seg button.on { background: var(--ink); color: #fff; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip { padding: 9px 15px; border-radius: 999px; border: 1px solid var(--line); background: var(--card); font-size: 15px; }
+  .chip.on { background: var(--ink); color: #fff; border-color: var(--ink); }
+  .note { font-size: 13px; color: var(--sub); margin: 6px 2px 0; }
+  .row { display: flex; align-items: center; gap: 10px; }
+  .switch { position: relative; width: 50px; height: 30px; border-radius: 15px; background: var(--line); flex: none; transition: background .2s; }
+  .switch::after { content: ""; position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: 50%; background: #fff; transition: left .2s; box-shadow: 0 1px 3px #0002; }
+  .switch.on { background: var(--blue); } .switch.on::after { left: 23px; }
+  .resume { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 14px 16px; margin-bottom: 8px; display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; }
+  .resume .m { flex: 1; min-width: 0; }
+  .resume b { display: block; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .resume small { color: var(--sub); font-size: 13px; }
+  .filebox { border: 1.5px dashed #CFC7B6; border-radius: 14px; padding: 22px; text-align: center; color: var(--sub); background: var(--card); width: 100%; }
+
+  /* カード */
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 22px; box-shadow: 0 6px 24px #6b5b3a14; overflow: hidden; }
+  .card-h { padding: 16px 18px 14px; border-bottom: 1px solid var(--line); }
+  .card-tags { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .num { background: var(--ink); color: #fff; border-radius: 999px; padding: 3px 12px; font-size: 14px; }
+  .cat { border: 1.5px solid var(--blue); color: var(--blue); border-radius: 999px; padding: 2px 11px; font-size: 13px; }
+  .stt { font-size: 12px; border-radius: 999px; padding: 3px 9px; }
+  .stt.adopted { background: var(--blue-bg); color: var(--blue); } .stt.skipped { background: var(--red-bg); color: var(--red); } .stt.later { background: #F1E7C9; color: var(--gold); }
+  .tabs { margin-left: auto; display: flex; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+  .tabs button { padding: 6px 11px; font-size: 14px; color: var(--sub); border-left: 1px solid var(--line); }
+  .tabs button:first-child { border-left: none; }
+  .tabs button.on { background: var(--ink); color: #fff; }
+  .card-title { font-weight: 700; color: var(--ink); font-size: 19px; line-height: 1.45; margin-top: 12px; }
+  .card-b { padding: 16px 18px 18px; max-height: calc(100dvh - 340px); min-height: 160px; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+  .body { font-family: var(--serif); font-size: 18px; line-height: 1.95; color: var(--ink2); white-space: pre-wrap; word-break: break-word; }
+  .ctx { color: var(--sub); }
+  .dl { border-radius: 12px; padding: 10px 12px 10px 34px; position: relative; margin: 10px 0; }
+  .dl::before { position: absolute; left: 12px; top: 10px; font-family: var(--sans); font-weight: 700; }
+  .dl.minus { background: var(--red-bg); } .dl.minus::before { content: "−"; color: var(--red); }
+  .dl.plus { background: var(--blue-bg); } .dl.plus::before { content: "+"; color: var(--blue); }
+  .dl.minus mark { background: var(--red-hl); color: inherit; border-radius: 3px; text-decoration: line-through; text-decoration-color: #a83a2c88; }
+  .dl.plus mark { background: var(--blue-hl); color: inherit; border-radius: 3px; font-weight: 700; }
+  mark.b { background: var(--red-hl); color: inherit; border-radius: 3px; }
+  mark.a { background: var(--blue-hl); color: inherit; border-radius: 3px; }
+  .reason { background: var(--chip); border-radius: 14px; padding: 12px 14px; margin-top: 16px; font-size: 15px; }
+  .reason small { display: block; color: var(--sub); font-weight: 600; font-size: 12px; margin-bottom: 4px; }
+  .actions { display: flex; align-items: center; justify-content: center; gap: 12px; margin-top: 16px; }
+  .act { display: flex; flex-direction: column; align-items: center; justify-content: center; border-radius: 50%; font-size: 12px; font-weight: 700; gap: 2px; background: var(--card); }
+  .act.s { width: 58px; height: 58px; border: 1px solid var(--line); color: var(--sub); font-weight: 400; }
+  .act.l { width: 76px; height: 76px; border: 2px solid; font-size: 13px; }
+  .act.skip { border-color: var(--red); color: var(--red); }
+  .act.ok { border-color: var(--blue); color: var(--blue); }
+  .act.ins { width: 62px; height: 62px; border: 2px solid var(--gold); color: var(--gold); }
+  .act:active { transform: scale(.94); }
+  .act:disabled { opacity: .35; }
+  .waiting { text-align: center; color: var(--sub); padding: 50px 20px; }
+  .spin { width: 28px; height: 28px; border: 3px solid var(--line); border-top-color: var(--blue); border-radius: 50%; animation: sp 1s linear infinite; margin: 0 auto 14px; }
+  @keyframes sp { to { transform: rotate(360deg); } }
+  .pill { display: inline-block; font-size: 13px; color: var(--sub); background: var(--card); border: 1px solid var(--line); border-radius: 999px; padding: 4px 12px; margin-top: 10px; }
+
+  /* シート */
+  .sheet-bg { position: fixed; inset: 0; background: #2a241a55; z-index: 50; display: flex; align-items: flex-end; justify-content: center; }
+  .sheet { background: var(--bg); width: 100%; max-width: 680px; border-radius: 26px 26px 0 0; padding: 10px 20px calc(var(--safe-b) + 20px); max-height: 92dvh; overflow-y: auto; animation: up .22s ease-out; }
+  @keyframes up { from { transform: translateY(40px); opacity: .4; } }
+  .grab { width: 40px; height: 5px; background: #D5CEC0; border-radius: 3px; margin: 2px auto 14px; }
+  .sheet h3 { margin: 0 0 4px; font-size: 19px; color: var(--ink); }
+  .sheet .sub { color: var(--sub); font-size: 14px; margin-bottom: 14px; }
+  .sheet .two { display: flex; gap: 12px; margin-top: 14px; }
+  .sheet .two .btn { flex: 1; }
+  .list-item { display: flex; gap: 10px; align-items: flex-start; padding: 11px 4px; border-bottom: 1px solid var(--line); width: 100%; text-align: left; }
+  .list-item .t { flex: 1; min-width: 0; font-size: 15px; }
+  .list-item .n { color: var(--sub); font-size: 13px; width: 30px; flex: none; padding-top: 2px; }
+  .menu-btn { display: block; width: 100%; text-align: left; padding: 13px 4px; border-bottom: 1px solid var(--line); }
+
+  /* 完成 */
+  .done-card { background: var(--card); border: 1px solid var(--line); border-radius: 22px; padding: 18px; }
+  .done-card .body mark.a { background: transparent; border-bottom: 2.5px solid var(--blue-hl); border-radius: 0; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px; }
+  .warn { background: #F1E7C9; color: #6b5512; border-radius: 12px; padding: 10px 12px; font-size: 14px; margin-bottom: 12px; }
+
+  #toast { position: fixed; left: 50%; bottom: calc(var(--safe-b) + 28px); transform: translateX(-50%) translateY(20px); background: var(--ink); color: #fff; padding: 10px 18px; border-radius: 12px; font-size: 15px; opacity: 0; pointer-events: none; transition: .25s; z-index: 99; max-width: 90vw; }
+  #toast.show { opacity: 1; transform: translateX(-50%); }
+</style>
+</head>
+<body>
+<script>["gesturestart","gesturechange"].forEach(t=>document.addEventListener(t,e=>e.preventDefault(),{passive:false}));
+let __lt=0;document.addEventListener("touchend",e=>{const n=Date.now();if(n-__lt<300&&!e.target.closest("textarea,input"))e.preventDefault();__lt=n;},{passive:false});</script>
+
+<!-- ログイン -->
+<div id="login" class="hidden">
+  <form class="login-box" id="loginForm">
+    <h1>推敲</h1>
+    <p>AIの直し案を、1件ずつ選んで仕上げる</p>
+    <input class="field" id="email" type="email" placeholder="メールアドレス" autocomplete="username" required>
+    <input class="field" id="password" type="password" placeholder="パスワード" autocomplete="current-password" required>
+    <button class="btn dark wide" id="loginBtn">ログイン</button>
+    <div class="err" id="loginErr"></div>
+  </form>
+</div>
+
+<!-- 入力 -->
+<div id="start" class="hidden"><div class="wrap">
+  <div class="top"><div class="brand"><span class="dot"></span><span class="t">推敲</span></div>
+    <button class="iconbtn" style="margin-left:auto" id="startMenu" aria-label="メニュー"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button></div>
+  <div id="resumeList"></div>
+
+  <h2>文章</h2>
+  <div class="seg" id="srcSeg">
+    <button data-v="paste" class="on">貼り付け</button><button data-v="notion">Notion</button><button data-v="file">ファイル</button>
+  </div>
+  <div style="margin-top:10px">
+    <div data-src="paste">
+      <input class="field" id="title" placeholder="タイトル（なくてもOK）">
+      <textarea class="field" id="text" rows="9" placeholder="推敲したい文章を貼り付け"></textarea>
+      <div class="note" id="count">0字</div>
+    </div>
+    <div data-src="notion" class="hidden">
+      <input class="field" id="notionUrl" placeholder="NotionのページURL" inputmode="url" autocapitalize="off">
+      <button class="btn wide" id="notionLoad">読み込む</button>
+      <div class="note">ページに、日記・Notion Quickと同じインテグレーションが「接続」されている必要があります。</div>
+      <div id="notionInfo" class="note"></div>
+    </div>
+    <div data-src="file" class="hidden">
+      <button class="filebox" id="pickFile">.txt / .md / .docx を選ぶ</button>
+      <input type="file" id="file" accept=".txt,.md,.markdown,.docx,text/plain,text/markdown" class="hidden">
+      <div id="fileInfo" class="note"></div>
+    </div>
+  </div>
+
+  <h2>文章の種類</h2>
+  <div class="chips" id="genre">
+    <button class="chip on" data-v="work">仕事の文書</button><button class="chip" data-v="paper">論文・解説文</button>
+    <button class="chip" data-v="essay">日記・エッセイ</button><button class="chip" data-v="sns">ブログ・SNS</button>
+  </div>
+
+  <h2>方針（なくてもOK）</h2>
+  <textarea class="field" id="policy" rows="2" placeholder="例：社外の先生向け。です・ます調に統一。専門用語はそのままでよい"></textarea>
+
+  <div class="row" style="margin-top:14px">
+    <div style="flex:1"><b style="color:var(--ink)">高精度で直す</b><div class="note" style="margin:0" id="hqNote">時間と料金がかかるぶん、深く読みます</div></div>
+    <button class="switch" id="hq" aria-label="高精度"></button>
+  </div>
+
+  <button class="btn dark wide" id="go" style="margin-top:22px;padding:15px">直し案を作る</button>
+  <div class="err" id="startErr"></div>
+</div></div>
+
+<!-- 推敲 -->
+<div id="review" class="hidden"><div class="wrap">
+  <div class="top">
+    <div class="brand" style="flex:1"><span class="dot"></span><span class="t" id="docTitle"></span></div>
+    <div class="stat" id="stat"></div>
+    <button class="iconbtn" id="revMenu" aria-label="メニュー"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+  </div>
+  <div class="bar"><i id="barFill"></i></div>
+  <div id="cardArea"></div>
+  <div class="actions" id="actions">
+    <button class="act s" id="aUndo">取り<br>消し</button>
+    <button class="act l skip" id="aSkip"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>見送り</button>
+    <button class="act l ok" id="aOk"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>採用</button>
+    <button class="act s" id="aLater">あと<br>で</button>
+    <button class="act ins" id="aIns"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3"/></svg>指示</button>
+  </div>
+</div></div>
+
+<!-- 完成 -->
+<div id="done" class="hidden"><div class="wrap">
+  <div class="top">
+    <div class="brand" style="flex:1"><span class="dot"></span><span class="t" id="doneTitle"></span></div>
+    <button class="iconbtn" id="doneMenu" aria-label="メニュー"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+  </div>
+  <div id="doneWarn"></div>
+  <div class="note" id="doneStat" style="margin:0 2px 10px"></div>
+  <div class="done-card"><div class="body" id="doneText"></div></div>
+  <div class="grid">
+    <button class="btn dark" id="dCopy">コピー</button>
+    <button class="btn" id="dBack">直し案に戻る</button>
+    <button class="btn" id="dTxt">.txt で保存</button>
+    <button class="btn" id="dMd">.md で保存</button>
+    <button class="btn" id="dNotionBack">Notionに書き戻す</button>
+    <button class="btn" id="dNotionNew">Notionに新規保存</button>
+  </div>
+  <button class="btn wide" id="dNew" style="margin-top:10px">新しい文章を推敲する</button>
+  <div class="err" id="doneErr"></div>
+</div></div>
+
+<div id="sheet" class="sheet-bg hidden"><div class="sheet" id="sheetBody"></div></div>
+<div id="toast"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.min.js"></script>
+<script>
+// ===== 設定 =====
+const SUPABASE_URL = "https://oqtyorwlrnrcyjxiassg.supabase.co";
+const SUPABASE_KEY = "sb_publishable_5KRsDfHG07lsUL7uUr6zpQ_2ehucxbJ"; // 公開用キー（ブラウザに置いてOK）
+const FN = "suikou";
+const APP_VERSION = "2026.12.17-1";
+const CHUNK_CHARS = 2500;          // 1回にAIへ見てもらう長さ
+const PARALLEL = 2;                // 同時に作る数
+const SKIP_REASONS = ["原文のままでよい", "意味が変わる", "直し方が違う", "かえって不自然", "細かすぎる", "内容が誤り"];
+const GENRE_NAME = { work: "仕事の文書", paper: "論文・解説文", essay: "日記・エッセイ", sns: "ブログ・SNS" };
+
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const store = {
+  get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { toast("端末に保存できませんでした（容量不足）"); } },
+};
+const toast = (m, ms = 2400) => { const t = $("toast"); t.textContent = m; t.classList.add("show"); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove("show"), ms); };
+const fmtYen = (v) => v == null ? "" : v < 0.1 ? "0.1円未満" : v < 10 ? v.toFixed(1) + "円" : Math.round(v) + "円";
+const show = (id) => { for (const s of ["login", "start", "review", "done"]) $(s).classList.toggle("hidden", s !== id); window.scrollTo(0, 0); };
+
+async function api(body) {
+  const { data, error } = await sb.functions.invoke(FN, { body });
+  if (error) {
+    let msg = error.message;
+    try { const j = await error.context.json(); if (j?.error) msg = j.error; } catch {}
+    if (error.context?.status === 401) { await sb.auth.signOut(); show("login"); }
+    throw new Error(msg);
+  }
+  return data;
+}
+
+// ===== セッション（推敲1回分）。端末に保存して、閉じても続きから =====
+let S = null;              // いまのセッション
+let curId = null;          // 表示中の直し案
+let tab = "diff";
+const sessions = () => store.get("suikou.sessions") || [];
+function save() {
+  if (!S) return;
+  S.updatedAt = Date.now();
+  const all = sessions().filter((x) => x.id !== S.id);
+  all.unshift(S);
+  store.set("suikou.sessions", all.slice(0, 6));
+}
+const itemById = (id) => S.items.find((x) => x.id === id);
+
+// ===== 入力画面 =====
+let src = "paste", loaded = null; // loaded: { kind, title, text, segs?, pageId?, url?, name? }
+function setSrc(v) {
+  src = v;
+  document.querySelectorAll("#srcSeg button").forEach((b) => b.classList.toggle("on", b.dataset.v === v));
+  document.querySelectorAll("[data-src]").forEach((d) => d.classList.toggle("hidden", d.dataset.src !== v));
+}
+$("srcSeg").onclick = (e) => { const b = e.target.closest("button"); if (b) setSrc(b.dataset.v); };
+$("genre").onclick = (e) => {
+  const b = e.target.closest(".chip"); if (!b) return;
+  document.querySelectorAll("#genre .chip").forEach((c) => c.classList.toggle("on", c === b));
+  store.set("suikou.genre", b.dataset.v);
+};
+$("hq").onclick = () => { $("hq").classList.toggle("on"); };
+$("text").oninput = () => { $("count").textContent = $("text").value.length.toLocaleString() + "字"; store.set("suikou.draft", { title: $("title").value, text: $("text").value }); };
+$("title").oninput = $("text").oninput;
+
+$("notionLoad").onclick = async () => {
+  const url = $("notionUrl").value.trim();
+  if (!url) return;
+  $("notionLoad").disabled = true; $("notionInfo").textContent = "読み込み中…"; $("startErr").textContent = "";
+  try {
+    const d = await api({ action: "notion_load", url });
+    // ブロックをつないで1つの文章に。位置を覚えておき、書き戻しに使う
+    let text = "", segs = [], prevList = false;
+    for (const b of d.blocks) {
+      const isList = /list_item|to_do/.test(b.type);
+      if (segs.length) text += (isList && prevList) ? "\n" : "\n\n";
+      segs.push({ id: b.id, type: b.type, start: text.length, end: text.length + b.text.length, styled: b.styled });
+      text += b.text; prevList = isList;
+    }
+    loaded = { kind: "notion", title: d.title, text, segs, pageId: d.pageId, url: d.url };
+    $("notionInfo").innerHTML = `「${esc(d.title)}」を読み込みました（${text.length.toLocaleString()}字・${segs.length}ブロック）`;
+  } catch (e) { $("notionInfo").textContent = ""; $("startErr").textContent = e.message; loaded = null; }
+  $("notionLoad").disabled = false;
+};
+
+$("pickFile").onclick = () => $("file").click();
+$("file").onchange = async () => {
+  const f = $("file").files[0]; if (!f) return;
+  $("fileInfo").textContent = "読み込み中…";
+  try {
+    let text;
+    if (/\.docx$/i.test(f.name)) {
+      if (!window.mammoth) await loadScript("https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js");
+      text = (await mammoth.extractRawText({ arrayBuffer: await f.arrayBuffer() })).value;
+    } else text = await f.text();
+    text = text.replace(/\r\n?/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
+    loaded = { kind: "file", title: f.name.replace(/\.[^.]+$/, ""), text, name: f.name };
+    $("fileInfo").textContent = `${f.name}（${text.length.toLocaleString()}字）`;
+  } catch (e) { $("fileInfo").textContent = "読み込めませんでした：" + e.message; loaded = null; }
+  $("file").value = "";
+};
+function loadScript(u) { return new Promise((ok, ng) => { const s = document.createElement("script"); s.src = u; s.onload = ok; s.onerror = () => ng(new Error("部品を読み込めませんでした")); document.head.appendChild(s); }); }
+
+function renderStart() {
+  const all = sessions();
+  $("resumeList").innerHTML = all.length ? `<h2 style="margin-top:4px">続きから</h2>` + all.map((x) => {
+    const c = counts(x);
+    return `<button class="resume" data-id="${x.id}"><div class="m"><b>${esc(x.title)}</b><small>${new Date(x.updatedAt).toLocaleString("ja-JP", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" })}・採用 ${c.adopted}・見送り ${c.skipped}・残り ${c.left}</small></div><span style="color:var(--faint)">›</span></button>`;
+  }).join("") : "";
+  const g = store.get("suikou.genre") || "work";
+  document.querySelectorAll("#genre .chip").forEach((c) => c.classList.toggle("on", c.dataset.v === g));
+  const d = store.get("suikou.draft");
+  if (d && !$("text").value) { $("title").value = d.title || ""; $("text").value = d.text || ""; $("text").oninput(); }
+  show("start");
+}
+$("resumeList").onclick = (e) => {
+  const b = e.target.closest(".resume"); if (!b) return;
+  S = sessions().find((x) => x.id === b.dataset.id); if (!S) return;
+  openReview();
+};
+
+$("go").onclick = () => {
+  $("startErr").textContent = "";
+  let doc;
+  if (src === "paste") {
+    const t = $("text").value.replace(/\r\n?/g, "\n").trim();
+    if (!t) { $("startErr").textContent = "文章を貼り付けてください"; return; }
+    doc = { kind: "paste", title: $("title").value.trim() || t.split("\n")[0].slice(0, 24), text: t };
+  } else {
+    if (!loaded || loaded.kind !== src) { $("startErr").textContent = src === "notion" ? "先にページを読み込んでください" : "ファイルを選んでください"; return; }
+    doc = loaded;
+  }
+  if (doc.text.length > 80000) { $("startErr").textContent = "長すぎます（8万字まで）。分けて推敲してください"; return; }
+  S = {
+    id: "s" + Date.now().toString(36),
+    title: doc.title, source: { kind: doc.kind, pageId: doc.pageId, url: doc.url, name: doc.name }, segs: doc.segs || null,
+    genre: document.querySelector("#genre .chip.on")?.dataset.v || "work",
+    policy: $("policy").value.trim(), hq: $("hq").classList.contains("on"),
+    doc: doc.text, chunks: makeChunks(doc.text), items: [], order: [], history: [], yen: 0, createdAt: Date.now(),
+  };
+  if (doc.kind === "paste") store.set("suikou.draft", null);
+  save();
+  openReview();
+};
+
+// 行の切れ目で、CHUNK_CHARS 前後に分ける
+function makeChunks(text) {
+  const out = []; let start = 0;
+  while (start < text.length) {
+    let end = Math.min(text.length, start + CHUNK_CHARS);
+    if (end < text.length) {
+      const nl = text.lastIndexOf("\n", end);
+      if (nl > start + CHUNK_CHARS * 0.4) end = nl + 1;
+      else { const p = text.lastIndexOf("。", end); if (p > start + CHUNK_CHARS * 0.4) end = p + 1; }
+    }
+    out.push({ start, end, status: "wait" });
+    start = end;
+  }
+  return out;
+}
+
+// ===== 直し案を作る（部分ごと・並列。できた分から見られる）=====
+let running = 0;
+function pump() {
+  if (!S) return;
+  const sid = S.id;
+  for (const c of S.chunks) {
+    if (running >= PARALLEL) break;
+    if (c.status !== "wait") continue;
+    c.status = "run"; running++;
+    const idx = S.chunks.indexOf(c);
+    api({
+      action: "review", doc: S.doc, chunk: S.doc.slice(c.start, c.end), part: idx + 1, parts: S.chunks.length,
+      genre: S.genre, policy: S.policy, hq: S.hq, prefs: (store.get("suikou.prefs") || []).slice(-30),
+    }).then((d) => {
+      if (!S || S.id !== sid) return;
+      c.status = "done";
+      S.yen += d.yen || 0;
+      const added = [];
+      for (const s of d.suggestions) {
+        const start = c.start + s.start, end = c.start + s.end;
+        if (S.doc.slice(start, end) !== s.before) continue;
+        if (S.items.some((o) => start < o.end && end > o.start)) continue;
+        const it = { id: "i" + Math.random().toString(36).slice(2, 9), start, end, before: s.before, after: s.after, title: s.title, reason: s.reason, category: s.category, status: "pending" };
+        S.items.push(it); added.push(it);
+      }
+      S.items.sort((a, b) => a.start - b.start);
+      S.items.forEach((x, i) => (x.n = i + 1));
+      // 順番待ちの列に、文章の順で差し込む（「あとで」にしたものは最後のまま）
+      const later = S.order.filter((id) => itemById(id)?.status === "later");
+      const rest = S.items.filter((x) => x.status !== "later").map((x) => x.id);
+      S.order = [...rest, ...later];
+      save();
+    }).catch((e) => {
+      if (!S || S.id !== sid) return;
+      c.status = "err"; c.error = e.message; save();
+      toast("一部の直し案を作れませんでした：" + e.message, 4000);
+    }).finally(() => { running--; if (S && S.id === sid) { renderReview(); pump(); } });
+  }
+}
+
+const counts = (x = S) => {
+  const c = { adopted: 0, skipped: 0, later: 0, pending: 0 };
+  for (const it of x.items) c[it.status]++;
+  c.total = x.items.length; c.left = c.pending + c.later;
+  c.busy = x.chunks.some((k) => k.status === "wait" || k.status === "run");
+  c.failed = x.chunks.filter((k) => k.status === "err").length;
+  return c;
+};
+
+function openReview() {
+  // 途中で閉じたときに「作成中」のまま残った部分は作り直す
+  S.chunks.forEach((c) => { if (c.status === "run") c.status = "wait"; });
+  curId = null; tab = "diff";
+  $("docTitle").textContent = S.title;
+  show("review");
+  renderReview(); pump();
+}
+
+function nextId() {
+  for (const id of S.order) { const it = itemById(id); if (it && it.status === "pending") return id; }
+  for (const id of S.order) { const it = itemById(id); if (it && it.status === "later") return id; }
+  return null;
+}
+
+function renderReview() {
+  if (!S || $("review").classList.contains("hidden")) return;
+  const c = counts();
+  $("stat").innerHTML = `<b>${c.adopted + c.skipped}</b> / ${c.total}${c.busy ? "+" : ""}　採用 ${c.adopted}・見送り ${c.skipped}`;
+  $("barFill").style.width = (c.total ? (c.adopted + c.skipped) / c.total * 100 : 0) + "%";
+  if (!curId || !itemById(curId)) curId = nextId();
+  const it = curId && itemById(curId);
+  const area = $("cardArea");
+  const acts = ["aSkip", "aOk", "aLater", "aIns"];
+  if (!it) {
+    acts.forEach((a) => ($(a).disabled = true));
+    $("aUndo").disabled = !S.history.length;
+    if (c.busy) {
+      const done = S.chunks.filter((k) => k.status === "done").length;
+      area.innerHTML = `<div class="card"><div class="waiting"><div class="spin"></div>直し案を作っています…<br><span class="pill">${done} / ${S.chunks.length} 部分</span></div></div>`;
+    } else if (c.failed) {
+      area.innerHTML = `<div class="card"><div class="waiting">${c.failed}つの部分で直し案を作れませんでした。<br><button class="btn" id="retry" style="margin-top:14px">もう一度作る</button><br><button class="btn" id="toDone" style="margin-top:10px">このまま完成文へ</button></div></div>`;
+      $("retry").onclick = () => { S.chunks.forEach((k) => { if (k.status === "err") k.status = "wait"; }); save(); renderReview(); pump(); };
+      $("toDone").onclick = openDone;
+    } else {
+      openDone();
+    }
+    return;
+  }
+  acts.forEach((a) => ($(a).disabled = false));
+  $("aUndo").disabled = !S.history.length;
+  const st = it.status === "pending" ? "" : `<span class="stt ${it.status}">${{ adopted: "採用済み", skipped: "見送り済み", later: "あとで" }[it.status]}</span>`;
+  area.innerHTML = `<div class="card">
+    <div class="card-h">
+      <div class="card-tags"><span class="num">${it.n}</span>${it.category ? `<span class="cat">${esc(it.category)}</span>` : ""}${st}
+        <div class="tabs" id="tabs"><button data-t="diff">diff</button><button data-t="before">直す前</button><button data-t="after">直した後</button></div></div>
+      <div class="card-title">${esc(it.title)}</div>
+    </div>
+    <div class="card-b"><div class="body" id="cardBody"></div>
+      <div class="reason"><small>理由</small>${esc(it.reason)}${it.edited ? `<div class="note">（${it.edited === "self" ? "自分で書き換えました" : "指示で作り直しました"}）</div>` : ""}</div>
+    </div></div>
+    ${c.busy ? `<div style="text-align:center"><span class="pill">残りの直し案を作成中…</span></div>` : ""}`;
+  document.querySelectorAll("#tabs button").forEach((b) => b.classList.toggle("on", b.dataset.t === tab));
+  $("tabs").onclick = (e) => { const b = e.target.closest("button"); if (b) { tab = b.dataset.t; renderReview(); } };
+  $("cardBody").innerHTML = bodyHtml(it);
+  const m = $("cardBody").querySelector(".dl, mark"); if (m) setTimeout(() => m.scrollIntoView({ block: "center" }), 0);
+}
+
+// 段落（改行で区切られた1行）の範囲
+function paraRange(text, start, end) {
+  const s = text.lastIndexOf("\n", start - 1) + 1;
+  let e = text.indexOf("\n", end); if (e < 0) e = text.length;
+  return [s, e];
+}
+// 文の範囲（。！？で区切る）
+function sentRange(text, start, end, ps, pe) {
+  let s = start; while (s > ps && !/[。！？!?]/.test(text[s - 1])) s--;
+  let e = end; while (e < pe && !/[。！？!?]/.test(text[e - 1] ?? "")) e++;
+  if (e > end && !/[。！？!?]/.test(text[e - 1])) e = pe;
+  return [s, Math.max(e, end)];
+}
+// 変わった部分だけ印をつける（前後の同じ部分を除く）
+function marked(a, b) {
+  let p = 0; while (p < a.length && p < b.length && a[p] === b[p]) p++;
+  let q = 0; while (q < a.length - p && q < b.length - p && a[a.length - 1 - q] === b[b.length - 1 - q]) q++;
+  const mk = (x) => esc(x.slice(0, p)) + (x.length - q > p ? `<mark>${esc(x.slice(p, x.length - q))}</mark>` : "") + esc(x.slice(x.length - q));
+  return [mk(a), mk(b)];
+}
+function bodyHtml(it) {
+  const t = S.doc;
+  const [ps, pe] = paraRange(t, it.start, it.end);
+  if (tab === "before") return esc(t.slice(ps, it.start)) + `<mark class="b">${esc(it.before)}</mark>` + esc(t.slice(it.end, pe));
+  if (tab === "after") return esc(t.slice(ps, it.start)) + `<mark class="a">${esc(it.after)}</mark>` + esc(t.slice(it.end, pe));
+  const [ss, se] = sentRange(t, it.start, it.end, ps, pe);
+  const sentB = t.slice(ss, se), sentA = t.slice(ss, it.start) + it.after + t.slice(it.end, se);
+  const [mb, ma] = marked(sentB, sentA);
+  let pre = t.slice(ps, ss); if (pre.length > 260) pre = "…" + pre.slice(-260);
+  let post = t.slice(se, pe); if (post.length > 160) post = post.slice(0, 160) + "…";
+  return (pre ? `<div class="ctx">${esc(pre)}</div>` : "") + `<div class="dl minus">${mb}</div><div class="dl plus">${ma}</div>` + (post ? `<div class="ctx">${esc(post)}</div>` : "");
+}
+
+// ===== 操作 =====
+function decide(status, extra = {}) {
+  const it = itemById(curId); if (!it) return;
+  S.history.push({ id: it.id, prev: { status: it.status, skipReason: it.skipReason, note: it.note }, order: [...S.order] });
+  if (S.history.length > 200) S.history.shift();
+  it.status = status; Object.assign(it, extra);
+  if (status === "later") S.order = [...S.order.filter((x) => x !== it.id), it.id];
+  curId = null; tab = "diff";
+  save(); renderReview();
+}
+$("aOk").onclick = () => decide("adopted");
+$("aLater").onclick = () => decide("later");
+$("aUndo").onclick = () => {
+  const h = S.history.pop(); if (!h) return;
+  const it = itemById(h.id);
+  const wasSkipped = it?.status === "skipped";
+  if (it) Object.assign(it, h.prev);
+  S.order = h.order; curId = h.id; tab = "diff";
+  // 見送りの学習も1件戻す
+  if (wasSkipped) { const p = store.get("suikou.prefs") || []; const i = p.findLastIndex?.((x) => x.id === it.id) ?? -1; if (i >= 0) { p.splice(i, 1); store.set("suikou.prefs", p); } }
+  save(); renderReview();
+};
+$("aSkip").onclick = () => {
+  const it = itemById(curId); if (!it) return;
+  let pick = "";
+  openSheet(`<div class="grab"></div><h3>見送る理由</h3><div class="sub">${esc(it.title)}</div>
+    <div class="chips" id="rs">${SKIP_REASONS.map((r) => `<button class="chip" data-v="${r}">${r}</button>`).join("")}</div>
+    <textarea class="field" id="rsNote" rows="3" style="margin-top:14px" placeholder="理由や、どう直してほしいか。キーボードのマイクを押すと、話して入力できます。"></textarea>
+    <div class="note">選ばず、書かずに見送ることもできます。理由は次からの直し案に活かします。</div>
+    <div class="two"><button class="btn" id="rsCancel">やめる</button><button class="btn red" id="rsOk">見送る</button></div>`);
+  $("rs").onclick = (e) => { const b = e.target.closest(".chip"); if (!b) return; pick = pick === b.dataset.v ? "" : b.dataset.v; document.querySelectorAll("#rs .chip").forEach((c) => c.classList.toggle("on", c.dataset.v === pick)); };
+  $("rsCancel").onclick = closeSheet;
+  $("rsOk").onclick = () => {
+    const note = $("rsNote").value.trim();
+    if (pick || note) { const p = store.get("suikou.prefs") || []; p.push({ id: it.id, before: it.before, after: it.after, reason: pick, note, genre: S.genre }); store.set("suikou.prefs", p.slice(-50)); }
+    closeSheet(); decide("skipped", { skipReason: pick, note });
+  };
+};
+$("aIns").onclick = () => {
+  const it = itemById(curId); if (!it) return;
+  openSheet(`<div class="grab"></div><h3>指示して作り直す</h3><div class="sub">${esc(it.title)}</div>
+    <div class="seg" id="insSeg"><button data-v="ai" class="on">AIに作り直してもらう</button><button data-v="self">自分で書き換える</button></div>
+    <div id="insAi" style="margin-top:12px"><textarea class="field" id="insText" rows="4" placeholder="例：もっと短く／「〜と考えられる」はやめて言い切る。キーボードのマイクで話して入力できます"></textarea></div>
+    <div id="insSelf" class="hidden" style="margin-top:12px"><div class="note" style="margin-bottom:6px">直す前：${esc(it.before)}</div><textarea class="field" id="selfText" rows="4">${esc(it.after)}</textarea></div>
+    <div class="err" id="insErr"></div>
+    <div class="two"><button class="btn" id="insCancel">やめる</button><button class="btn dark" id="insOk">作り直す</button></div>`);
+  let mode = "ai";
+  $("insSeg").onclick = (e) => { const b = e.target.closest("button"); if (!b) return; mode = b.dataset.v; document.querySelectorAll("#insSeg button").forEach((x) => x.classList.toggle("on", x === b)); $("insAi").classList.toggle("hidden", mode !== "ai"); $("insSelf").classList.toggle("hidden", mode !== "self"); $("insOk").textContent = mode === "ai" ? "作り直す" : "これにする"; };
+  $("insCancel").onclick = closeSheet;
+  setTimeout(() => $("insText").focus(), 250);
+  $("insOk").onclick = async () => {
+    if (mode === "self") {
+      const v = $("selfText").value;
+      if (v === it.before) { $("insErr").textContent = "直す前と同じです"; return; }
+      it.after = v; it.edited = "self"; save(); closeSheet(); tab = "diff"; renderReview(); return;
+    }
+    const ins = $("insText").value.trim(); if (!ins) { $("insErr").textContent = "どう直すかを書いてください"; return; }
+    $("insOk").disabled = true; $("insOk").textContent = "作り直し中…"; $("insErr").textContent = "";
+    try {
+      const [ps, pe] = paraRange(S.doc, it.start, it.end);
+      const d = await api({ action: "revise", doc: S.doc.length < 30000 ? S.doc : S.doc.slice(Math.max(0, ps - 8000), pe + 8000), paragraph: S.doc.slice(ps, pe), before: it.before, after: it.after, reason: it.reason, instruction: ins, genre: S.genre, policy: S.policy });
+      const s = d.suggestion, start = ps + s.offset, end = start + s.before.length;
+      const clash = S.items.find((o) => o.id !== it.id && o.status !== "skipped" && start < o.end && end > o.start);
+      if (clash) throw new Error(`#${clash.n} の直し案と重なります。先にそちらを見送ってから作り直してください`);
+      Object.assign(it, { start, end, before: s.before, after: s.after, title: s.title || it.title, reason: s.reason || it.reason, category: s.category || it.category, edited: "ai" });
+      S.yen += d.yen || 0; save(); closeSheet(); tab = "diff"; renderReview();
+    } catch (e) { $("insErr").textContent = e.message; $("insOk").disabled = false; $("insOk").textContent = "作り直す"; }
+  };
+};
+
+// ===== メニュー（一覧から飛ぶ）=====
+function openMenu() {
+  const inSession = !!S && $("start").classList.contains("hidden");
+  const c = S ? counts() : null;
+  const icon = { adopted: "✓", skipped: "×", later: "…", pending: "・" };
+  const color = { adopted: "var(--blue)", skipped: "var(--red)", later: "var(--gold)", pending: "var(--faint)" };
+  openSheet(`<div class="grab"></div>
+    ${inSession ? `<h3>${esc(S.title)}</h3><div class="sub">${GENRE_NAME[S.genre]}${S.hq ? "・高精度" : ""}・AI料金の目安 ${fmtYen(S.yen) || "—"}</div>
+    <button class="menu-btn" data-m="done">完成文を見る</button>
+    ${c.skipped ? `<button class="menu-btn" data-m="redo">見送ったものを見直す（${c.skipped}件）</button>` : ""}
+    <h2>直し案の一覧</h2>
+    ${S.items.map((x) => `<button class="list-item" data-id="${x.id}"><span class="n">${x.n}</span><span class="t"><b style="color:${color[x.status]}">${icon[x.status]}</b> ${esc(x.title)}</span></button>`).join("") || `<div class="note">まだありません</div>`}
+    <h2></h2>` : ""}
+    <button class="menu-btn" data-m="new">新しい文章を推敲する</button>
+    <button class="menu-btn" data-m="clearPrefs">見送りの学習をリセット（${(store.get("suikou.prefs") || []).length}件）</button>
+    ${inSession ? `<button class="menu-btn" data-m="del" style="color:var(--red)">この推敲を一覧から消す</button>` : ""}
+    <button class="menu-btn" data-m="logout" style="color:var(--sub)">ログアウト</button>
+    <div class="note" style="margin-top:12px">バージョン ${APP_VERSION}</div>`);
+  $("sheetBody").onclick = async (e) => {
+    const li = e.target.closest(".list-item");
+    if (li) { closeSheet(); curId = li.dataset.id; tab = "diff"; show("review"); renderReview(); return; }
+    const m = e.target.closest("[data-m]")?.dataset.m; if (!m) return;
+    closeSheet();
+    if (m === "done") openDone();
+    if (m === "redo") { S.items.forEach((x) => { if (x.status === "skipped") x.status = "later"; }); S.order = [...S.order.filter((id) => itemById(id).status !== "later"), ...S.items.filter((x) => x.status === "later").map((x) => x.id)]; curId = null; save(); show("review"); renderReview(); }
+    if (m === "new") { S = null; renderStart(); }
+    if (m === "clearPrefs") { if (confirm("これまでの見送りの理由（AIへの好みの伝達）を消しますか？")) { store.set("suikou.prefs", []); toast("リセットしました"); } }
+    if (m === "del") { if (confirm("この推敲を一覧から消しますか？（元の文章やNotionには影響しません）")) { store.set("suikou.sessions", sessions().filter((x) => x.id !== S.id)); S = null; renderStart(); } }
+    if (m === "logout") { await sb.auth.signOut(); show("login"); }
+  };
+}
+$("revMenu").onclick = openMenu; $("doneMenu").onclick = openMenu; $("startMenu").onclick = () => { S = null; openMenu(); };
+
+function openSheet(html) { $("sheetBody").innerHTML = html; $("sheetBody").onclick = null; $("sheet").classList.remove("hidden"); }
+function closeSheet() { $("sheet").classList.add("hidden"); }
+$("sheet").onclick = (e) => { if (e.target === $("sheet")) closeSheet(); };
+
+// ===== 完成文 =====
+function finalText(range) {
+  const [a, b] = range || [0, S.doc.length];
+  let t = S.doc.slice(a, b);
+  const ad = S.items.filter((x) => x.status === "adopted" && x.start >= a && x.end <= b).sort((x, y) => y.start - x.start);
+  for (const x of ad) t = t.slice(0, x.start - a) + x.after + t.slice(x.end - a);
+  return t;
+}
+function finalHtml() {
+  let h = "", p = 0;
+  for (const x of S.items.filter((x) => x.status === "adopted").sort((x, y) => x.start - y.start)) {
+    h += esc(S.doc.slice(p, x.start)) + `<mark class="a">${esc(x.after)}</mark>`; p = x.end;
+  }
+  return h + esc(S.doc.slice(p));
+}
+function openDone() {
+  const c = counts();
+  $("doneTitle").textContent = S.title;
+  $("doneStat").textContent = `採用 ${c.adopted}・見送り ${c.skipped}${S.yen ? `・AI料金の目安 ${fmtYen(S.yen)}` : ""}　（青い下線が直したところ）`;
+  $("doneWarn").innerHTML = c.left ? `<div class="warn">まだ選んでいない直し案が ${c.left} 件あります（完成文には入っていません）。<button class="btn" style="margin-top:8px;padding:8px 14px" id="goLeft">続きを選ぶ</button></div>` : "";
+  if (c.left) $("goLeft").onclick = () => { curId = null; show("review"); renderReview(); };
+  $("doneText").innerHTML = finalHtml();
+  $("dNotionBack").classList.toggle("hidden", S.source.kind !== "notion");
+  $("doneErr").textContent = "";
+  show("done");
+}
+$("dBack").onclick = () => { curId = null; show("review"); renderReview(); };
+$("dNew").onclick = () => { S = null; renderStart(); };
+$("dCopy").onclick = async () => { try { await navigator.clipboard.writeText(finalText()); toast("コピーしました"); } catch { toast("コピーできませんでした"); } };
+function download(name, text, type) {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([text], { type: type + ";charset=utf-8" }));
+  a.download = name; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+}
+const fname = () => (S.title || "推敲").replace(/[\\/:*?"<>|#&']/g, " ").trim().slice(0, 40) || "推敲";
+$("dTxt").onclick = () => download(fname() + ".txt", finalText(), "text/plain");
+$("dMd").onclick = () => download(fname() + ".md", (S.source.kind === "paste" && S.title ? `# ${S.title}\n\n` : "") + finalText(), "text/markdown");
+
+$("dNotionBack").onclick = async () => {
+  const changed = S.segs.map((g) => ({ ...g, text: finalText([g.start, g.end]) })).filter((g) => g.text !== S.doc.slice(g.start, g.end));
+  if (!changed.length) { toast("書き戻す直しがありません"); return; }
+  const styled = changed.filter((g) => g.styled).length;
+  if (!confirm(`元のNotionページの ${changed.length} ブロックを書き換えます。${styled ? `\nうち ${styled} ブロックは太字・色・リンクなどの書式が消えます。` : ""}\n直していないブロックはそのままです。書き戻しますか？`)) return;
+  $("dNotionBack").disabled = true; $("doneErr").textContent = "";
+  try {
+    const d = await api({ action: "notion_write", blocks: changed.map((g) => ({ id: g.id, type: g.type, text: g.text })) });
+    S.writtenAt = Date.now(); save();
+    toast(`${d.updated} ブロックを書き戻しました`);
+  } catch (e) { $("doneErr").textContent = e.message; }
+  $("dNotionBack").disabled = false;
+};
+$("dNotionNew").onclick = async () => {
+  $("dNotionNew").disabled = true; $("dNotionNew").textContent = "保存中…"; $("doneErr").textContent = "";
+  try {
+    const d = await api({ action: "notion_new", text: finalText(), title: S.source.kind === "paste" ? S.title : S.title });
+    S.yen += d.yen || 0; save();
+    $("doneErr").innerHTML = `<span style="color:var(--blue)">「Claude連携」に保存しました。<a href="${esc(d.url)}" target="_blank" rel="noopener">開く</a></span>`;
+  } catch (e) { $("doneErr").textContent = e.message; }
+  $("dNotionNew").disabled = false; $("dNotionNew").textContent = "Notionに新規保存";
+};
+
+// ===== ログイン =====
+$("loginForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  $("loginBtn").disabled = true; $("loginErr").textContent = "";
+  const { error } = await sb.auth.signInWithPassword({ email: $("email").value.trim(), password: $("password").value });
+  $("loginBtn").disabled = false;
+  if (error) { $("loginErr").textContent = "ログインできませんでした（" + error.message + "）"; return; }
+  renderStart();
+});
+
+if (/\/Suikou$/i.test(location.pathname)) location.replace(location.pathname + "/" + location.search);
+if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(() => {});
+
+(async () => {
+  let session = null;
+  try { session = (await sb.auth.getSession()).data.session; } catch {}
+  if (session) renderStart(); else show("login");
+})();
+</script>
+</body>
+</html>
