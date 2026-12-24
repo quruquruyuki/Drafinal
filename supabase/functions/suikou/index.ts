@@ -5,6 +5,7 @@
 //   notion_load   … NotionページのURLから本文（テキストのブロック）を読む
 //   notion_write  … 直したブロックだけ Notion に書き戻す
 //   notion_new    … 完成文を「Claude連携」DBに新しいページとして保存（ジャンル・要約つき）
+//   mail_check    … 送る前のメールを見て、敬語の崩れ・失礼に見える言い方・長すぎる所に印と直し案（文面は保存しない）
 //
 // 使う Secrets（ほかのアプリと共用）: ANTHROPIC_API_KEY / NOTION_API_KEY / ALLOWED_EMAIL
 // AIモデルは共通設定（app_settings: suikou/review_model, review_model_hq, revise_model）から読む
@@ -229,6 +230,103 @@ ${para}
   };
 }
 
+
+// ── メールの見直し（送る前の最後のチェック）──
+const MAIL_TO: Record<string, string> = {
+  doctor: "病院・クリニックの医師（院外の先生）。製薬会社のMRから見て、最も丁寧な敬語が必要な相手。忙しいので短く、用件が最初に分かることが大事。",
+  pharmacy: "病院の薬剤部（薬剤部長・薬剤師）。丁寧な敬語で、正確さと用件の分かりやすさが大事。",
+  staff: "病院の看護師・栄養士・事務など院内スタッフ。丁寧だが、かしこまりすぎない言い方でよい。",
+  boss: "社内の上司（所長・課長・支店長など）。社内向けの丁寧語・謙譲語。結論と相談したいことが最初に分かることが大事。",
+  colleague: "社内の同僚・後輩。です・ます調の丁寧語でよく、二重敬語やかしこまりすぎはかえって不自然。",
+  other: "社外の取引先など。一般的なビジネスメールの敬語。",
+};
+const MAIL_KINDS = ["敬語", "失礼", "長い", "その他"];
+const MAIL_TOOL = {
+  name: "mail_review",
+  description: "メールの見直し結果を返す",
+  input_schema: {
+    type: "object",
+    properties: {
+      summary: { type: "string", description: "全体のひとこと（1文。例：敬語はおおむね良く、2文目が長いので分けると読みやすい）" },
+      overall: { type: "array", items: { type: "string" }, description: "文面の1か所に印をつけられない、全体への指摘（件名・宛名・結びがない、用件が最後まで分からない、全体が長い、など）。なければ空" },
+      issues: {
+        type: "array",
+        items: {
+          type: "object",
+          properties: {
+            kind: { type: "string", enum: MAIL_KINDS },
+            before: { type: "string" },
+            after: { type: "string" },
+            reason: { type: "string" },
+          },
+          required: ["kind", "before", "after", "reason"],
+        },
+      },
+    },
+    required: ["summary", "overall", "issues"],
+  },
+};
+
+// deno-lint-ignore no-explicit-any
+async function mailCheck(b: any) {
+  const text = String(b.text ?? "").replace(/\r\n?/g, "\n");
+  if (!text.trim()) throw new HttpError(400, "メールの文面がありません");
+  if (text.length > 8000) throw new HttpError(400, "長すぎます（8,000字まで）");
+  const to = MAIL_TO[String(b.to)] ? String(b.to) : "doctor";
+  const note = String(b.note ?? "").slice(0, 500);
+  const model = b.hq ? await setting("review_model_hq", "claude-opus-5-5") : await setting("review_model", "claude-sonnet-5-5");
+  const system = `あなたは、製薬会社のMR（医薬情報担当者）が送るメールを、送る前に見直す編集者です。
+書き手が一つずつ「直す・直さない」を選べるよう、小さく独立した直し案を出します。
+
+# 宛先
+${MAIL_TO[to]}${note ? `\n書き手からのひとこと：${note}` : ""}
+
+# 見るところ（kind）
+- 敬語：二重敬語（おっしゃられる・拝見させていただく等）、尊敬語と謙譲語の取り違え（「ご覧になられ」「参られる」「伺ってください」等）、「させていただく」の多用、「了解しました」「ご苦労様です」など相手によっては失礼になる言葉、宛先に対して丁寧さが足りない・逆に過剰な所。
+- 失礼：命令や催促に聞こえる言い方、相手の判断を決めつける言い方、恩着せがましく見える言い方、言い訳が長い所、くだけすぎた言葉、相手の時間への配慮がない頼み方。言いたい内容は残し、角が立たない言い方にする。
+- 長い：一文が長すぎて読みにくい所（目安：60字を超え、読点が多い文）や、同じことのくり返し・不要な前置き。分ける・削る。
+- その他：誤字脱字、変換ミス、数字や日時の書き方の不統一など、送る前に直したほうがよい所だけ。
+
+# 直し案の出し方
+- before は文面にそのまま存在する文字列（一字一句同じ、改行をまたがない）。同じ文字列が複数あるときは前後を含めて一意にする。before は直す部分＋最小限の前後にとどめる（「長い」は1文まるごとでよい）。
+- after は before を置き換える文字列。意味や事実（日時・数字・薬の名前・お願いの中身）は変えない。書き手の言いたいことを勝手に足さない。
+- reason は、なぜ直すのかを1文で。宛先にとってどう読めるかに触れる。
+- 好みの問題にすぎない細かすぎる直しは出さない。直す必要がなければ issues は空でよい。多くても15件。出す順番は文面に出てくる順。
+- 文面の1か所に印をつけられない指摘（件名がない、結びのあいさつがない、用件が最後まで分からない、全体が長い等）は overall に短く書く。`;
+  const res = await claude({
+    model,
+    max_tokens: 6000,
+    system,
+    tools: [MAIL_TOOL],
+    tool_choice: { type: "tool", name: "mail_review" },
+    messages: [{ role: "user", content: `次のメールを見直してください。\n<mail>\n${text}\n</mail>` }],
+  });
+  const t = toolInput(res);
+  // deno-lint-ignore no-explicit-any
+  const raw: any[] = t.issues ?? [];
+  // deno-lint-ignore no-explicit-any
+  const out: any[] = [];
+  let from = 0;
+  for (const s of raw) {
+    const before = String(s.before ?? ""), after = String(s.after ?? "");
+    if (!before || before === after) continue;
+    let at = text.indexOf(before, from);
+    if (at < 0) at = text.indexOf(before);
+    if (at < 0) continue;
+    const end = at + before.length;
+    if (out.some((o) => at < o.end && end > o.start)) continue;
+    const kind = MAIL_KINDS.includes(String(s.kind)) ? String(s.kind) : "その他";
+    out.push({ start: at, end, before, after, kind, reason: String(s.reason ?? "") });
+    from = end;
+  }
+  out.sort((a, b2) => a.start - b2.start);
+  return {
+    summary: String(t.summary ?? ""),
+    overall: (t.overall ?? []).map(String).filter(Boolean).slice(0, 6),
+    issues: out, model, yen: await costYen(model, res.usage),
+  };
+}
+
 // ── Notion ──
 async function notion(path: string, method = "GET", body?: unknown) {
   if (!NOTION_API_KEY) throw new HttpError(500, "NOTION_API_KEY が設定されていません");
@@ -356,6 +454,7 @@ Deno.serve(async (req) => {
       case "notion_load": return json(await notionLoad(b));
       case "notion_write": return json(await notionWrite(b));
       case "notion_new": return json(await notionNew(b));
+      case "mail_check": return json(await mailCheck(b));
       case "ping": return json({ ok: true });
     }
     return json({ error: "不明な処理" }, 400);

@@ -137,6 +137,37 @@
   .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px; }
   .warn { background: #F1E7C9; color: #6b5512; border-radius: 12px; padding: 10px 12px; font-size: 14px; margin-bottom: 12px; }
 
+
+  /* メールの見直し */
+  .mailbtn { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 14px 16px; margin: 4px 0 6px; }
+  .mailbtn .ic { width: 38px; height: 38px; border-radius: 12px; background: var(--blue-bg); color: var(--blue); display: flex; align-items: center; justify-content: center; flex: none; }
+  .mailbtn b { display: block; color: var(--ink); } .mailbtn small { color: var(--sub); font-size: 13px; }
+  .k-敬語 { --k: #2D6FA6; --kb: #D8E7F1; } .k-失礼 { --k: #A83A2C; --kb: #F3DCD7; }
+  .k-長い { --k: #9A7A1E; --kb: #F1E7C9; } .k-その他 { --k: #6E6A62; --kb: #E8E4DB; }
+  .kchips { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 4px; }
+  .kchip { border: 1.5px solid var(--k); color: var(--k); border-radius: 999px; padding: 4px 12px; font-size: 14px; background: var(--card); }
+  .kchip.on { background: var(--k); color: #fff; }
+  .mbody { font-family: var(--sans); font-size: 16px; line-height: 1.85; white-space: pre-wrap; word-break: break-word; color: var(--ink2); }
+  .mbody .mk { background: var(--kb); border-bottom: 2px solid var(--k); border-radius: 3px; cursor: pointer; }
+  .mbody .mk.off { background: transparent; border-bottom: 2px dotted var(--k); }
+  .mbody .mk.fixed { background: var(--kb); border-bottom: 2px solid var(--k); }
+  .mbody .mk.dim { background: transparent; border-bottom-color: transparent; }
+  .mbody .mk.cur { outline: 2px solid var(--k); outline-offset: 1px; }
+  .issue { background: var(--card); border: 1px solid var(--line); border-left: 4px solid var(--k); border-radius: 14px; padding: 12px 14px; margin-top: 10px; }
+  .issue.cur { box-shadow: 0 0 0 2px var(--k); }
+  .issue .h { display: flex; align-items: center; gap: 8px; }
+  .issue .tag { color: var(--k); font-weight: 700; font-size: 13px; }
+  .issue .tg { margin-left: auto; font-size: 14px; border-radius: 999px; padding: 5px 12px; border: 1px solid var(--line); }
+  .issue .tg.on { background: var(--ink); color: #fff; border-color: var(--ink); }
+  .issue .ba { font-size: 15px; margin-top: 8px; line-height: 1.6; }
+  .issue .ba .b { color: var(--sub); text-decoration: line-through; text-decoration-color: #a83a2c88; }
+  .issue .ba .a { color: var(--ink); font-weight: 600; }
+  .issue .why { font-size: 14px; color: var(--sub); margin-top: 6px; }
+  .overall { background: var(--chip); border-radius: 14px; padding: 10px 14px; font-size: 15px; margin-top: 10px; }
+  .overall ul { margin: 4px 0 0; padding-left: 20px; }
+  .mailbar { position: sticky; bottom: 0; padding: 12px 0 calc(var(--safe-b) + 8px); background: linear-gradient(transparent, var(--bg) 30%); display: flex; gap: 10px; }
+  .mailbar .btn { flex: 1; }
+
   #toast { position: fixed; left: 50%; bottom: calc(var(--safe-b) + 28px); transform: translateX(-50%) translateY(20px); background: var(--ink); color: #fff; padding: 10px 18px; border-radius: 12px; font-size: 15px; opacity: 0; pointer-events: none; transition: .25s; z-index: 99; max-width: 90vw; }
   #toast.show { opacity: 1; transform: translateX(-50%); }
 </style>
@@ -161,6 +192,7 @@ let __lt=0;document.addEventListener("touchend",e=>{const n=Date.now();if(n-__lt
 <div id="start" class="hidden"><div class="wrap">
   <div class="top"><div class="brand"><span class="dot"></span><span class="t">推敲</span></div>
     <button class="iconbtn" style="margin-left:auto" id="startMenu" aria-label="メニュー"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button></div>
+  <button class="mailbtn" id="openMail"><span class="ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg></span><span><b>メールを送る前に見直す</b><small>敬語の崩れ・失礼に見える言い方・長すぎる所に印</small></span><span style="margin-left:auto;color:var(--faint)">›</span></button>
   <div id="resumeList"></div>
 
   <h2>文章</h2>
@@ -243,6 +275,44 @@ let __lt=0;document.addEventListener("touchend",e=>{const n=Date.now();if(n-__lt
   <div class="err" id="doneErr"></div>
 </div></div>
 
+
+<!-- メールの見直し -->
+<div id="mail" class="hidden"><div class="wrap">
+  <div class="top">
+    <button class="iconbtn" id="mailBack" aria-label="戻る"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <div class="brand" style="flex:1"><span class="dot"></span><span class="t">メールの見直し</span></div>
+  </div>
+  <div id="mailIn">
+    <h2 style="margin-top:6px">宛先</h2>
+    <div class="chips" id="mailTo">
+      <button class="chip on" data-v="doctor">医師</button><button class="chip" data-v="pharmacy">薬剤部</button>
+      <button class="chip" data-v="staff">院内スタッフ</button><button class="chip" data-v="boss">社内の上司</button>
+      <button class="chip" data-v="colleague">社内の同僚</button><button class="chip" data-v="other">その他</button>
+    </div>
+    <h2>メール</h2>
+    <textarea class="field" id="mailText" rows="11" placeholder="送る前のメールを貼り付け（件名から署名まで、そのままでOK）"></textarea>
+    <div class="note" id="mailCount">0字</div>
+    <input class="field" id="mailNote" style="margin-top:10px" placeholder="ひとこと（なくてもOK）例：初めて連絡する先生／お詫びのメール">
+    <button class="btn dark wide" id="mailGo" style="margin-top:14px;padding:15px">見直す</button>
+    <div class="note">貼った文面はどこにも保存しません。メールは送りません。</div>
+    <div class="err" id="mailErr"></div>
+  </div>
+  <div id="mailOut" class="hidden">
+    <div class="note" id="mailSum" style="font-size:15px;color:var(--ink2);margin:0 2px"></div>
+    <div class="kchips" id="mailKinds"></div>
+    <div id="mailOverall"></div>
+    <div class="done-card" style="margin-top:10px"><div class="mbody" id="mailBody"></div></div>
+    <div class="note" style="margin-top:8px">印をタップすると、その直し案に移ります。「直す」を外したものは直した全文に入りません。</div>
+    <div id="mailIssues"></div>
+    <div class="row" style="margin-top:14px;gap:8px;flex-wrap:wrap">
+      <button class="btn" id="mailAll">すべて直す</button><button class="btn" id="mailNone">すべて外す</button>
+      <button class="btn" id="mailAgain">直した文をもう一度見直す</button><button class="btn" id="mailEdit">文面を直して見直す</button>
+    </div>
+    <div class="note" id="mailYen" style="margin-top:8px"></div>
+    <div class="mailbar"><button class="btn" id="mailShow">直した全文を見る</button><button class="btn dark" id="mailCopy">直した全文をコピー</button></div>
+  </div>
+</div></div>
+
 <div id="sheet" class="sheet-bg hidden"><div class="sheet" id="sheetBody"></div></div>
 <div id="toast"></div>
 
@@ -252,7 +322,7 @@ let __lt=0;document.addEventListener("touchend",e=>{const n=Date.now();if(n-__lt
 const SUPABASE_URL = "https://oqtyorwlrnrcyjxiassg.supabase.co";
 const SUPABASE_KEY = "sb_publishable_5KRsDfHG07lsUL7uUr6zpQ_2ehucxbJ"; // 公開用キー（ブラウザに置いてOK）
 const FN = "suikou";
-const APP_VERSION = "2026.12.17-1";
+const APP_VERSION = "2026.12.24-1";
 const CHUNK_CHARS = 2500;          // 1回にAIへ見てもらう長さ
 const PARALLEL = 2;                // 同時に作る数
 const SKIP_REASONS = ["原文のままでよい", "意味が変わる", "直し方が違う", "かえって不自然", "細かすぎる", "内容が誤り"];
@@ -267,7 +337,7 @@ const store = {
 };
 const toast = (m, ms = 2400) => { const t = $("toast"); t.textContent = m; t.classList.add("show"); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove("show"), ms); };
 const fmtYen = (v) => v == null ? "" : v < 0.1 ? "0.1円未満" : v < 10 ? v.toFixed(1) + "円" : Math.round(v) + "円";
-const show = (id) => { for (const s of ["login", "start", "review", "done"]) $(s).classList.toggle("hidden", s !== id); window.scrollTo(0, 0); };
+const show = (id) => { for (const s of ["login", "start", "review", "done", "mail"]) $(s).classList.toggle("hidden", s !== id); window.scrollTo(0, 0); };
 
 async function api(body) {
   const { data, error } = await sb.functions.invoke(FN, { body });
@@ -714,6 +784,105 @@ $("dNotionNew").onclick = async () => {
     $("doneErr").innerHTML = `<span style="color:var(--blue)">「Claude連携」に保存しました。<a href="${esc(d.url)}" target="_blank" rel="noopener">開く</a></span>`;
   } catch (e) { $("doneErr").textContent = e.message; }
   $("dNotionNew").disabled = false; $("dNotionNew").textContent = "Notionに新規保存";
+};
+
+
+// ===== メールの見直し（文面は保存しない。この画面の中だけで使う）=====
+const MAIL_KIND_DESC = { 敬語: "敬語の崩れ", 失礼: "失礼に見える", 長い: "長すぎる", その他: "その他" };
+let M = null; // { text, to, note, issues:[{start,end,before,after,kind,reason,on}], summary, overall, yen }
+let mailFilter = null, mailCur = -1;
+$("openMail").onclick = () => {
+  const to = store.get("suikou.mailTo") || "doctor";
+  document.querySelectorAll("#mailTo .chip").forEach((c) => c.classList.toggle("on", c.dataset.v === to));
+  if (!M) { $("mailIn").classList.remove("hidden"); $("mailOut").classList.add("hidden"); }
+  show("mail");
+};
+$("mailBack").onclick = () => {
+  if (!$("mailOut").classList.contains("hidden")) { mailToInput(true); return; }
+  renderStart();
+};
+$("mailTo").onclick = (e) => {
+  const b = e.target.closest(".chip"); if (!b) return;
+  document.querySelectorAll("#mailTo .chip").forEach((c) => c.classList.toggle("on", c === b));
+  store.set("suikou.mailTo", b.dataset.v);
+};
+$("mailText").oninput = () => { $("mailCount").textContent = $("mailText").value.length.toLocaleString() + "字"; };
+function mailToInput(keepText = true) {
+  if (keepText && M) { $("mailText").value = M.text; $("mailText").oninput(); }
+  $("mailIn").classList.remove("hidden"); $("mailOut").classList.add("hidden"); window.scrollTo(0, 0);
+}
+async function runMail(text) {
+  const to = document.querySelector("#mailTo .chip.on")?.dataset.v || "doctor";
+  const note = $("mailNote").value.trim();
+  $("mailErr").textContent = "";
+  if (!text.trim()) { $("mailErr").textContent = "メールを貼り付けてください"; mailToInput(false); return; }
+  if (text.length > 8000) { $("mailErr").textContent = "長すぎます（8,000字まで）"; mailToInput(false); return; }
+  $("mailIn").classList.add("hidden"); $("mailOut").classList.remove("hidden");
+  $("mailSum").textContent = ""; $("mailKinds").innerHTML = ""; $("mailOverall").innerHTML = ""; $("mailIssues").innerHTML = ""; $("mailYen").textContent = "";
+  $("mailBody").innerHTML = `<div class="waiting" style="padding:30px 10px"><div class="spin"></div>見直しています…</div>`;
+  window.scrollTo(0, 0);
+  try {
+    const d = await api({ action: "mail_check", text, to, note });
+    M = { text, to, note, summary: d.summary, overall: d.overall || [], yen: (M?.yen || 0) + (d.yen || 0), issues: d.issues.map((x) => ({ ...x, on: true })) };
+    mailFilter = null; mailCur = -1;
+    renderMail();
+  } catch (e) {
+    $("mailErr").textContent = e.message; $("mailText").value = text; $("mailText").oninput(); mailToInput(false);
+  }
+}
+$("mailGo").onclick = () => runMail($("mailText").value.replace(/\r\n?/g, "\n").trim());
+$("mailAgain").onclick = () => runMail(mailFixed());
+$("mailEdit").onclick = () => { $("mailText").value = mailFixed(); $("mailText").oninput(); mailToInput(false); };
+$("mailAll").onclick = () => { M.issues.forEach((x) => (x.on = true)); renderMail(); };
+$("mailNone").onclick = () => { M.issues.forEach((x) => (x.on = false)); renderMail(); };
+function mailFixed() {
+  let t = M.text;
+  for (const x of [...M.issues].filter((x) => x.on).sort((a, b) => b.start - a.start)) t = t.slice(0, x.start) + x.after + t.slice(x.end);
+  return t;
+}
+function renderMail() {
+  const n = {}; for (const x of M.issues) n[x.kind] = (n[x.kind] || 0) + 1;
+  const toName = document.querySelector(`#mailTo .chip[data-v="${M.to}"]`)?.textContent || "";
+  $("mailSum").innerHTML = `<b style="color:var(--ink)">${M.issues.length ? `${M.issues.length}か所` : "直すところはありません"}</b>（宛先：${esc(toName)}）　${esc(M.summary)}`;
+  $("mailKinds").innerHTML = Object.keys(MAIL_KIND_DESC).filter((k) => n[k]).map((k) => `<button class="kchip k-${k}${mailFilter === k ? " on" : ""}" data-k="${k}">${MAIL_KIND_DESC[k]} ${n[k]}</button>`).join("");
+  $("mailOverall").innerHTML = M.overall.length ? `<div class="overall"><b style="color:var(--ink);font-size:14px">全体について</b><ul>${M.overall.map((o) => `<li>${esc(o)}</li>`).join("")}</ul></div>` : "";
+  // 本文：印つき
+  let h = "", p = 0;
+  M.issues.forEach((x, i) => {
+    h += esc(M.text.slice(p, x.start));
+    const cls = ["mk", "k-" + x.kind, x.on ? "" : "off", mailFilter && mailFilter !== x.kind ? "dim" : "", i === mailCur ? "cur" : ""].join(" ");
+    h += `<span class="${cls}" data-i="${i}">${esc(x.on ? x.after : x.before)}</span>`;
+    p = x.end;
+  });
+  $("mailBody").innerHTML = h + esc(M.text.slice(p));
+  $("mailIssues").innerHTML = M.issues.map((x, i) => (mailFilter && mailFilter !== x.kind) ? "" : `<div class="issue k-${x.kind}${i === mailCur ? " cur" : ""}" id="mi${i}">
+    <div class="h"><span class="tag">${MAIL_KIND_DESC[x.kind]}</span><button class="tg${x.on ? " on" : ""}" data-t="${i}">${x.on ? "✓ 直す" : "直さない"}</button></div>
+    <div class="ba"><span class="b">${esc(x.before)}</span><br>→ <span class="a">${esc(x.after)}</span></div>
+    <div class="why">${esc(x.reason)}</div></div>`).join("");
+  $("mailYen").textContent = M.yen ? `AI料金の目安 ${fmtYen(M.yen)}` : "";
+  const fixed = M.issues.some((x) => x.on);
+  $("mailCopy").textContent = fixed ? "直した全文をコピー" : "原文をコピー";
+}
+$("mailKinds").onclick = (e) => { const b = e.target.closest(".kchip"); if (!b) return; mailFilter = mailFilter === b.dataset.k ? null : b.dataset.k; renderMail(); };
+$("mailBody").onclick = (e) => {
+  const m = e.target.closest(".mk"); if (!m) return;
+  mailCur = Number(m.dataset.i); if (mailFilter && M.issues[mailCur].kind !== mailFilter) mailFilter = null;
+  renderMail(); $("mi" + mailCur)?.scrollIntoView({ block: "center", behavior: "smooth" });
+};
+$("mailIssues").onclick = (e) => {
+  const t = e.target.closest(".tg");
+  if (t) { const x = M.issues[Number(t.dataset.t)]; x.on = !x.on; mailCur = Number(t.dataset.t); renderMail(); return; }
+  const c = e.target.closest(".issue"); if (!c) return;
+  mailCur = Number(c.id.slice(2)); renderMail();
+  $("mailBody").querySelector(`.mk[data-i="${mailCur}"]`)?.scrollIntoView({ block: "center", behavior: "smooth" });
+};
+$("mailCopy").onclick = async () => { try { await navigator.clipboard.writeText(mailFixed()); toast("コピーしました"); } catch { toast("コピーできませんでした"); } };
+$("mailShow").onclick = () => {
+  openSheet(`<div class="grab"></div><h3>直した全文</h3><div class="sub">「直す」にしたものだけ入っています</div>
+    <div class="done-card"><div class="mbody" style="user-select:text;-webkit-user-select:text">${esc(mailFixed())}</div></div>
+    <div class="two"><button class="btn" id="msClose">閉じる</button><button class="btn dark" id="msCopy">コピー</button></div>`);
+  $("msClose").onclick = closeSheet;
+  $("msCopy").onclick = async () => { try { await navigator.clipboard.writeText(mailFixed()); toast("コピーしました"); closeSheet(); } catch { toast("コピーできませんでした"); } };
 };
 
 // ===== ログイン =====
