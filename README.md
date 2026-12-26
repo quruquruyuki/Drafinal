@@ -16,3 +16,6 @@
   - Secrets：ANTHROPIC_API_KEY / NOTION_API_KEY / ALLOWED_EMAIL（ほかのアプリと共用）
   - AIモデル：共通設定 `suikou/review_model`・`review_model_hq`・`revise_model`
 - ログイン：Supabase のメール＋パスワード（ALLOWED_EMAIL のアカウントだけ使える）
+
+## 動き
+全アプリ共通の動き（https://quruquruyuki.github.io/motion/）を読み込んでいます。ボタンの押し心地、読み込み中の文字、一覧の出方などが自動でつきます。止めたいときは `<html data-motion="off">`。
